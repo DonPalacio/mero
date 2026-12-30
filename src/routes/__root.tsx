@@ -4,7 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
-  useLocation,
+  useRouterState,
   HeadContent,
   Scripts,
   redirect,
@@ -184,11 +184,13 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const location = useLocation();
-
   const isSigningOut = useIsSigningOut();
 
-  const isLoginPage = location.pathname === "/login";
+  // Se mira la ruta que el router está dibujando y no la URL: la URL cambia al empezar la
+  // navegación, cuando <Outlet /> todavía muestra la pantalla anterior.
+  const isLoginPage = useRouterState({
+    select: (state) => state.matches.some((match) => match.routeId === "/login"),
+  });
 
   // /login ya está en pantalla: terminó el cierre de sesión. Se quita aquí y no en useLogout para
   // que la pantalla privada no reaparezca entre que el router navega y React dibuja /login.
