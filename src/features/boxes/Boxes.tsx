@@ -279,55 +279,59 @@ export default function Boxes() {
                       </button>
                     </div>
                   </div>
-                ) : (
-                  /* MODO VISUALIZACIÓN NORMAL: tres franjas fijas (nombre y acciones, saldo,
-                      rendimiento). La franja del rendimiento reserva su alto aunque la caja no
-                      rinda, para que todas las tarjetas midan igual. */
-                  <div className="flex h-full w-full flex-col justify-between gap-2">
-                    <div className="flex items-center gap-3">
-                      <span className="min-w-0 flex-1 truncate text-sm text-fn-muted">
-                        {m.name}
-                      </span>
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        <button
-                          onClick={() => startEditBox(m)}
-                          aria-label="Editar"
-                          className="fn-icon-button flex size-8 items-center justify-center rounded-full text-fn-muted hover:text-fn-text"
-                          title="Editar"
-                        >
-                          <IconEdit className="h-4 w-4" />
-                        </button>
-                        <button
-                          onClick={() => setConfirmDeleteBox(m.id)}
-                          aria-label="Eliminar"
-                          className="fn-icon-button flex size-8 items-center justify-center rounded-full text-fn-muted hover:text-negative"
-                          title="Eliminar"
-                        >
-                          <IconTrash className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </div>
+                ) : null}
 
-                    <div className="@container min-w-0">
-                      <AnimatedNumber
-                        value={m.balance}
-                        className={`block whitespace-nowrap text-[min(1.75rem,11cqw)] font-semibold leading-none tracking-tight tabular-nums ${m.balance < 0 ? "text-negative" : "text-fn-text"}`}
-                      />
-                    </div>
-
-                    <div className="flex min-h-6 items-center">
-                      {m.ea_rate !== null && (
-                        <span className="inline-flex max-w-full items-center gap-1 truncate text-xs text-fn-muted">
-                          <IconTrendingUp className="size-3.5 shrink-0 text-success" aria-hidden />
-                          <span className="truncate">
-                            {m.ea_rate.toLocaleString("es-CO")}% E.A. ={" "}
-                            {formatYield(estimatedDailyYield(m.balance, m.ea_rate))} al día
-                          </span>
-                        </span>
-                      )}
+                {/* MODO VISUALIZACIÓN NORMAL: tres franjas fijas (nombre y acciones, saldo,
+                    rendimiento). La franja del rendimiento reserva su alto aunque la caja no
+                    rinda, para que todas las tarjetas midan igual. En los demás modos solo se
+                    oculta: si se desmontara, al volver la cifra contaría otra vez desde cero. */}
+                <div
+                  className={cn(
+                    "flex h-full w-full flex-col justify-between gap-2",
+                    (isEditing || isConfirming || isResetting) && "hidden",
+                  )}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="min-w-0 flex-1 truncate text-sm text-fn-muted">{m.name}</span>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        onClick={() => startEditBox(m)}
+                        aria-label="Editar"
+                        className="fn-icon-button flex size-8 items-center justify-center rounded-full text-fn-muted hover:text-fn-text"
+                        title="Editar"
+                      >
+                        <IconEdit className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={() => setConfirmDeleteBox(m.id)}
+                        aria-label="Eliminar"
+                        className="fn-icon-button flex size-8 items-center justify-center rounded-full text-fn-muted hover:text-negative"
+                        title="Eliminar"
+                      >
+                        <IconTrash className="h-4 w-4" />
+                      </button>
                     </div>
                   </div>
-                )}
+
+                  <div className="@container min-w-0">
+                    <AnimatedNumber
+                      value={m.balance}
+                      className={`block whitespace-nowrap text-[min(1.75rem,11cqw)] font-semibold leading-none tracking-tight tabular-nums ${m.balance < 0 ? "text-negative" : "text-fn-text"}`}
+                    />
+                  </div>
+
+                  <div className="flex min-h-6 items-center">
+                    {m.ea_rate !== null && (
+                      <span className="inline-flex max-w-full items-center gap-1 truncate text-xs text-fn-muted">
+                        <IconTrendingUp className="size-3.5 shrink-0 text-success" aria-hidden />
+                        <span className="truncate">
+                          {m.ea_rate.toLocaleString("es-CO")}% E.A. ={" "}
+                          {formatYield(estimatedDailyYield(m.balance, m.ea_rate))} al día
+                        </span>
+                      </span>
+                    )}
+                  </div>
+                </div>
               </div>
             );
           })}

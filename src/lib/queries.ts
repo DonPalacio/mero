@@ -397,6 +397,8 @@ export async function removeBoxOptimistic(qc: QueryClient, id: string) {
 // lista, y los movimientos se marcan como por revisar sin volver a pedirlos ahora.
 export async function boxDeletedConfirmed(qc: QueryClient) {
   await Promise.all([
+    // Si tenía dinero, la BD se lo sumó a la principal.
+    qc.invalidateQueries({ queryKey: queryKeys.boxes, exact: true }),
     monthsWithTransactionsChanged(qc),
     monthlySummaryChanged(qc),
     // Sus rendimientos también se borran en cascada.
