@@ -9,6 +9,8 @@ export interface TransactionRow {
   box: string; // nombre del medio
   date: string;
   note: string;
+  // Falta en las filas optimistas, que todavía no tienen hora en la BD.
+  createdAt?: string;
 }
 
 // Fila de `transactions` con el join de medios y categorías (el cliente de Supabase no está
@@ -18,6 +20,7 @@ interface TransactionListRow {
   type: "expense" | "income";
   amount: number | string;
   date: string;
+  created_at: string;
   description: string | null;
   boxes: { name: string } | null;
   categories: { name: string } | null;
@@ -29,7 +32,7 @@ export const transactionsService = {
   async getTransactions(month?: string): Promise<TransactionRow[]> {
     let query = supabase
       .from("transactions")
-      .select("id, type, amount, date, description, boxes(name), categories(name)")
+      .select("id, type, amount, date, created_at, description, boxes(name), categories(name)")
       .order("date", { ascending: false })
       .order("created_at", { ascending: false });
 
@@ -61,6 +64,7 @@ export const transactionsService = {
       category: m.categories?.name ?? "",
       box: m.boxes?.name ?? "",
       date: m.date,
+      createdAt: m.created_at,
       note: m.description || "",
     }));
   },

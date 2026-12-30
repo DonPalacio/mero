@@ -15,6 +15,7 @@ import {
   boxYieldConfirmed,
 } from "@/lib/queries";
 import { parseEaRate, planBoxEdit } from "@/lib/yield";
+import { boxDeletionBlock } from "../lib/box-deletion";
 import { localISODate, generateUuid } from "@/lib/utils";
 
 const NO_BOXES: Box[] = [];
@@ -72,6 +73,7 @@ export function useBoxes() {
       ea_rate: rate,
       // La BD lo fija al crear (hoy); se completa al releer la lista.
       yield_from: null,
+      is_primary: false,
     };
 
     // La caja aparece y los campos se limpian al instante; el INSERT va en segundo plano.
@@ -239,6 +241,13 @@ export function useBoxes() {
     const creation = pendingCreations.current.get(id);
     if (creation && !(await creation)) return;
 
+    const box = boxes.find((m) => m.id === id);
+    const blockReason = box ? boxDeletionBlock(box, boxes) : null;
+    if (blockReason) {
+      toast.error(`No se pudo eliminar la caja porque ${blockReason}`);
+      return;
+    }
+
     // La caja y sus movimientos (la BD los borra en cascada) desaparecen al instante;
     // si la BD rechaza el borrado, reaparecen.
     const revert = await removeBoxOptimistic(queryClient, id);
@@ -262,7 +271,11 @@ export function useBoxes() {
     });
   }
 
+  // true cuando la caja ya existe en la BD (o nunca estuvo pendiente).
+  const waitForCreation = (id: string) => pendingCreations.current.get(id) ?? Promise.resolve(true);
+
   return {
+    waitForCreation,
     boxes,
     isLoading,
     newBoxValue,

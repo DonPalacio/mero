@@ -3,7 +3,7 @@ import { failureReason, type OperationResult } from "@/lib/supabase-errors";
 
 const BOXES_TABLE = "boxes";
 // Solo las columnas que usa la app (no user_id, fechas ni columnas de sincronización).
-const BOX_COLUMNS = "id, name, balance, color, icon, ea_rate, yield_from";
+const BOX_COLUMNS = "id, name, balance, color, icon, ea_rate, yield_from, is_primary";
 
 export interface Box {
   id: string;
@@ -15,6 +15,8 @@ export interface Box {
   ea_rate: number | null;
   // Primer día que rinde ("YYYY-MM-DD"); null si la caja no rinde. Lo fija la BD.
   yield_from: string | null;
+  // Caja que recibe el dinero ("Disponible"). Como máximo una por usuario.
+  is_primary: boolean;
 }
 
 export const boxesService = {

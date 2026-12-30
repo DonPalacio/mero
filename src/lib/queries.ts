@@ -5,6 +5,8 @@ import {
 } from "@/features/transactions/services/transactions.service";
 import { boxesService, type Box as BoxRow } from "@/features/boxes/services/boxes.service";
 import { dashboardService } from "@/features/dashboard/services/dashboard.service";
+import { applyTransfer, type TransferDirection } from "@/features/boxes/lib/box-transfers";
+import { transfersService, type TransferRow } from "@/features/boxes/services/transfers.service";
 import {
   categoriesService,
   type Category as CategoryRow,
@@ -28,6 +30,9 @@ export const queryKeys = {
   // Pesos generados por E.A. en un mes ("YYYY-MM"); la raíz sirve de prefijo para invalidarlos todos.
   monthlyYields: ["monthlyYields"] as const,
   monthlyYieldsForMonth: (month: string) => ["monthlyYields", month] as const,
+  // Movimientos entre cajas, por mes. No cuentan como ingresos ni gastos.
+  transfers: ["transfers"] as const,
+  monthTransfers: (month: string) => ["transfers", month] as const,
   boxes: ["boxes"] as const,
   categories: ["categories"] as const,
 };
@@ -37,6 +42,12 @@ export const monthTransactionsQuery = (month: string) =>
   queryOptions({
     queryKey: queryKeys.monthTransactions(month),
     queryFn: () => transactionsService.getTransactions(month),
+  });
+
+export const monthTransfersQuery = (month: string) =>
+  queryOptions({
+    queryKey: queryKeys.monthTransfers(month),
+    queryFn: () => transfersService.getTransfers(month),
   });
 
 // Meses con movimientos desde `desde` ("YYYY-MM-DD"), para el selector de meses.
@@ -123,6 +134,7 @@ export function prefetchScreen(qc: QueryClient, routePath: string) {
       break;
     case "/transactions":
       void qc.prefetchQuery(monthTransactionsQuery(currentMonth));
+      void qc.prefetchQuery(monthTransfersQuery(currentMonth));
       void qc.prefetchQuery(categoriesQuery);
       void qc.prefetchQuery(boxesQuery);
       break;
@@ -271,7 +283,10 @@ export async function renameCategoryOptimistic(qc: QueryClient, id: string, newN
 // nombre nuevo: no hace falta volver a pedir los movimientos ahora. Solo se marcan como por
 // revisar (sin refetch) por seguridad; se refrescarán la próxima vez que se necesiten.
 export function catalogRenamedConfirmed(qc: QueryClient) {
-  return qc.invalidateQueries({ queryKey: queryKeys.transactions, refetchType: "none" });
+  return Promise.all([
+    qc.invalidateQueries({ queryKey: queryKeys.transactions, refetchType: "none" }),
+    qc.invalidateQueries({ queryKey: queryKeys.transfers, refetchType: "none" }),
+  ]);
 }
 
 // Alta optimista de un medio: aparece al instante al final de la lista (la BD los ordena por
@@ -374,7 +389,11 @@ export async function removeBoxOptimistic(qc: QueryClient, id: string) {
     qc.cancelQueries({ queryKey: queryKeys.transactions }),
   ]);
 
-  qc.setQueryData<BoxRow[]>(queryKeys.boxes, (old) => old?.filter((m) => m.id !== id));
+  // Si tiene dinero, pasa a la principal (lo mismo que hará la BD).
+  qc.setQueryData<BoxRow[]>(queryKeys.boxes, (old) => {
+    const balance = Number(old?.find((m) => m.id === id)?.balance ?? 0);
+    return old && applyTransfer(old, id, "withdrawal", balance).filter((m) => m.id !== id);
+  });
   if (name) {
     previousTransactions.forEach(([queryKey]) =>
       qc.setQueryData<TransactionRow[]>(queryKey, (old) => old?.filter((m) => m.box !== name)),
@@ -397,8 +416,11 @@ export async function removeBoxOptimistic(qc: QueryClient, id: string) {
 // lista, y los movimientos se marcan como por revisar sin volver a pedirlos ahora.
 export async function boxDeletedConfirmed(qc: QueryClient) {
   await Promise.all([
+    // Si tenía dinero, la BD se lo sumó a la principal.
+    qc.invalidateQueries({ queryKey: queryKeys.boxes, exact: true }),
     monthsWithTransactionsChanged(qc),
     monthlySummaryChanged(qc),
+    qc.invalidateQueries({ queryKey: queryKeys.transfers }),
     // Sus rendimientos también se borran en cascada.
     monthlyYieldsChanged(qc),
     qc.invalidateQueries({ queryKey: queryKeys.transactions, refetchType: "none" }),
@@ -474,4 +496,61 @@ export function categoryDeletedConfirmed(qc: QueryClient) {
     qc.invalidateQueries({ queryKey: queryKeys.transactions, refetchType: "none" }),
     monthlySummaryChanged(qc),
   ]);
+}
+
+interface TransferChange {
+  boxId: string;
+  direction: TransferDirection;
+  row: TransferRow;
+}
+
+// Agregar o retirar optimista: los dos saldos cambian al instante y el movimiento aparece en
+// su mes. `revertir` aplica la operación contraria, sin pisar otros cambios, y relee ambos.
+export async function transferOptimistic(qc: QueryClient, change: TransferChange) {
+  const { boxId, direction, row } = change;
+  const monthKey = queryKeys.monthTransfers(row.date.substring(0, 7));
+  const opposite = direction === "deposit" ? "withdrawal" : "deposit";
+
+  await Promise.all([
+    qc.cancelQueries({ queryKey: queryKeys.boxes, exact: true }),
+    qc.cancelQueries({ queryKey: monthKey, exact: true }),
+  ]);
+
+  qc.setQueryData<BoxRow[]>(
+    queryKeys.boxes,
+    (old) => old && applyTransfer(old, boxId, direction, row.amount),
+  );
+  qc.setQueryData<TransferRow[]>(monthKey, (old) => old && [row, ...old]);
+
+  return async function revert() {
+    qc.setQueryData<BoxRow[]>(
+      queryKeys.boxes,
+      (old) => old && applyTransfer(old, boxId, opposite, row.amount),
+    );
+    qc.setQueryData<TransferRow[]>(monthKey, (old) => old?.filter((item) => item.id !== row.id));
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: queryKeys.boxes, exact: true }),
+      qc.invalidateQueries({ queryKey: monthKey, exact: true }),
+    ]);
+  };
+}
+
+export async function transferConfirmed(qc: QueryClient) {
+  await Promise.all([
+    qc.invalidateQueries({ queryKey: queryKeys.boxes, exact: true }),
+    qc.invalidateQueries({ queryKey: queryKeys.transfers }),
+    monthsWithTransactionsChanged(qc),
+  ]);
+}
+
+export async function setPrimaryBoxOptimistic(qc: QueryClient, id: string) {
+  await qc.cancelQueries({ queryKey: queryKeys.boxes, exact: true });
+  qc.setQueryData<BoxRow[]>(queryKeys.boxes, (old) =>
+    old?.map((box) => ({ ...box, is_primary: box.id === id })),
+  );
+}
+
+// Tras guardarla (o si la BD la rechaza) manda lo que diga la BD.
+export function primaryBoxSettled(qc: QueryClient) {
+  return qc.invalidateQueries({ queryKey: queryKeys.boxes, exact: true });
 }
