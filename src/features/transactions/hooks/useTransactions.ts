@@ -1,7 +1,13 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { TransactionRow } from "../services/transactions.service";
-import { categoriesQuery, boxesQuery, monthTransactionsQuery } from "@/lib/queries";
+import {
+  categoriesQuery,
+  boxesQuery,
+  monthTransactionsQuery,
+  monthTransfersQuery,
+} from "@/lib/queries";
+import { buildHistory } from "../lib/history";
 import { useRowHorizontalScrollForwarding } from "./useRowHorizontalScrollForwarding";
 import { useTransactionMonths, usePrefetchAdjacentMonths } from "./useTransactionMonths";
 import { useTransactionForm } from "./useTransactionForm";
@@ -22,11 +28,13 @@ export function useTransactions() {
 
   // Solo se pide el mes que se está viendo; cada mes se cachea por separado.
   const transactionsQ = useQuery(monthTransactionsQuery(selectedMonth));
+  const transfersQ = useQuery(monthTransfersQuery(selectedMonth));
   const boxesQ = useQuery(boxesQuery);
   const categoriesQ = useQuery(categoriesQuery);
 
   const transactions = transactionsQ.data ?? NO_TRANSACTIONS;
-  const isLoading = transactionsQ.isPending || boxesQ.isPending || categoriesQ.isPending;
+  const isLoading =
+    transactionsQ.isPending || transfersQ.isPending || boxesQ.isPending || categoriesQ.isPending;
 
   usePrefetchAdjacentMonths(selectedMonth, currentMonth, !isLoading);
 
@@ -44,6 +52,14 @@ export function useTransactions() {
 
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
 
+  // Con una categoría elegida no se muestran los movimientos entre cajas: no tienen categoría.
+  const history = buildHistory(
+    transactions.filter((t) => !categoryFilter || t.category === categoryFilter),
+    categoryFilter ? [] : (transfersQ.data ?? []),
+  ).filter((item) =>
+    (item.kind === "transaction" ? item.transaction : item.transfer).date.startsWith(selectedMonth),
+  );
+
   const availableBoxes = boxesData.map((m) => m.name);
   const availableCategories: CategoryBase[] = categoriesData.map((c) => ({
     name: c.name,
@@ -56,7 +72,7 @@ export function useTransactions() {
     listRef,
     availableBoxes,
     availableCategories,
-    transactions,
+    history,
     isLoading,
     selectedType: form.selectedType,
     setSelectedType: form.setSelectedType,

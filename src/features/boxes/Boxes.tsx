@@ -1,13 +1,10 @@
 import React from "react";
-import {
-  IconEdit,
-  IconTrash,
-  IconCheck,
-  IconX,
-  IconPlus,
-  IconTrendingUp,
-} from "@tabler/icons-react";
+import { IconCheck, IconX, IconPlus, IconStarFilled, IconTrendingUp } from "@tabler/icons-react";
 import { useBoxes } from "./hooks/useBoxes";
+import { useBoxTransfers } from "./hooks/useBoxTransfers";
+import TransferForm from "./components/TransferForm";
+import BoxMenu from "./components/BoxMenu";
+import { canTransfer } from "./lib/box-transfers";
 import BankRatesHelp from "./components/BankRatesHelp";
 import AnimatedNumber from "@/components/AnimatedNumber";
 import { cn, localISODate } from "@/lib/utils";
@@ -38,7 +35,20 @@ export default function Boxes() {
     startEditBox,
     doSaveBox,
     doDeleteBox,
+    waitForCreation,
   } = useBoxes();
+  const {
+    primaryBox,
+    activeTransfer,
+    transferAmount,
+    transferMessage,
+    savingPrimary,
+    startTransfer,
+    cancelTransfer,
+    changeTransferAmount,
+    confirmTransfer,
+    markAsPrimary,
+  } = useBoxTransfers(boxes, waitForCreation);
 
   // Esqueleto con la misma estructura que la pantalla real: al llegar los datos no hay salto de
   // layout ni de color. El texto queda para lectores de pantalla.
@@ -53,7 +63,7 @@ export default function Boxes() {
           <div className="skeleton-pulse fn-card h-72 md:h-[7.5rem]" />
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }, (_, i) => (
-              <div key={i} className="skeleton-pulse fn-card h-36 md:h-40" />
+              <div key={i} className="skeleton-pulse fn-card h-34" />
             ))}
           </div>
         </div>
@@ -72,6 +82,11 @@ export default function Boxes() {
               Administra las cuentas, tarjetas o lugares donde guardas tu dinero. Si le asignas un %
               E.A. a una caja, el dinero que genere se suma automáticamente cada día.
             </p>
+            {boxes.length > 0 && !primaryBox && (
+              <p className="mt-2 text-sm text-fn-text">
+                Marca una caja como principal desde su menú para poder agregar o retirar dinero.
+              </p>
+            )}
           </div>
 
           {/* Etiqueta pequeña sobre cada campo, como en las cifras del Dashboard. En celular todo va
@@ -131,6 +146,10 @@ export default function Boxes() {
             const isEditing = editingBox === m.id;
             const isConfirming = confirmDeleteBox === m.id;
             const isResetting = confirmResetBox === m.id;
+            const direction = activeTransfer?.boxId === m.id ? activeTransfer.direction : null;
+            const isMoving = direction !== null && primaryBox !== undefined;
+            const source = direction === "deposit" ? primaryBox : m;
+            const isOverlaid = isEditing || isConfirming || isResetting || isMoving;
 
             return (
               <div
@@ -139,178 +158,195 @@ export default function Boxes() {
                 // Alto fijo y compacto en escritorio: ver, editar y confirmar ocupan el mismo espacio, así
                 // la tarjeta (y la cuadrícula) no cambia de tamaño al pulsar Editar.
                 className={cn(
-                  "dash-enter fn-card flex flex-col md:h-40",
-                  "p-5",
+                  "dash-enter fn-card relative flex min-h-34 flex-col md:h-34",
+                  "p-4",
                   // La tarjeta en edición se marca con un aro fino, sin cambiar su tamaño.
                   isEditing && "ring-1 ring-foreground/20",
                 )}
               >
-                {/* MODO EDICIÓN */}
-                {isEditing ? (
-                  /* Misma estructura que la vista normal: arriba el nombre (ahora editable) con las
+                {/* Los demás modos se dibujan encima de la vista normal, que solo queda invisible:
+                    así la cifra no vuelve a contar desde cero y el menú no pierde su punto de
+                    anclaje mientras se cierra. */}
+                <div className={isOverlaid ? "absolute inset-0 p-4" : "hidden"}>
+                  {/* MODO EDICIÓN */}
+                  {isEditing ? (
+                    /* Misma estructura que la vista normal: arriba el nombre (ahora editable) con las
                      acciones a la derecha; abajo, dos columnas con la etiqueta pequeña sobre cada campo. */
-                  <div className="flex h-full w-full flex-col justify-between gap-2">
-                    <div className="flex w-full items-center gap-2">
-                      <input
-                        id={`rename-box-${m.id}`}
-                        name={`rename-box-${m.id}`}
-                        type="text"
-                        value={renameBoxValue}
-                        aria-label="Nombre de la caja"
-                        className="fn-input h-8 min-w-0 flex-1"
-                        onChange={(e) => setRenameBoxValue(e.target.value)}
-                        onKeyDown={(e) => e.key === "Enter" && doSaveBox(m.id)}
-                        autoComplete="off"
-                        autoFocus
-                      />
-                      <button
-                        onClick={() => doSaveBox(m.id)}
-                        aria-label="Guardar"
-                        title="Guardar"
-                        className="fn-button size-8 shrink-0"
-                      >
-                        <IconCheck className="h-4 w-4" />
-                      </button>
-                      <button
-                        onClick={() => setEditingBox(null)}
-                        aria-label="Cancelar"
-                        title="Cancelar"
-                        className="fn-icon-button flex size-8 shrink-0 items-center justify-center rounded-full text-fn-muted"
-                      >
-                        <IconX className="h-4 w-4" />
-                      </button>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2">
-                      {/* Rendimiento E.A.: vacío = la caja no rinde. */}
-                      <div className="flex min-w-0 flex-col gap-1">
-                        <label
-                          htmlFor={`ea-rate-box-${m.id}`}
-                          className="truncate px-1 text-xs text-fn-muted"
-                        >
-                          Rendimiento E.A.
-                        </label>
+                    <div className="flex h-full w-full flex-col justify-between gap-2">
+                      <div className="flex w-full items-center gap-2">
                         <input
-                          id={`ea-rate-box-${m.id}`}
-                          name={`ea-rate-box-${m.id}`}
+                          id={`rename-box-${m.id}`}
+                          name={`rename-box-${m.id}`}
                           type="text"
-                          inputMode="decimal"
-                          placeholder="Ej: 9,30 %"
-                          value={eaRateValue}
-                          className="fn-input h-8 w-full min-w-0"
-                          onChange={(e) => setEaRateValue(e.target.value)}
+                          value={renameBoxValue}
+                          aria-label="Nombre de la caja"
+                          className="fn-input h-8 min-w-0 flex-1"
+                          onChange={(e) => setRenameBoxValue(e.target.value)}
                           onKeyDown={(e) => e.key === "Enter" && doSaveBox(m.id)}
                           autoComplete="off"
+                          autoFocus
                         />
+                        <button
+                          onClick={() => doSaveBox(m.id)}
+                          aria-label="Guardar"
+                          title="Guardar"
+                          className="fn-button size-8 shrink-0"
+                        >
+                          <IconCheck className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => setEditingBox(null)}
+                          aria-label="Cancelar"
+                          title="Cancelar"
+                          className="fn-icon-button flex size-8 shrink-0 items-center justify-center rounded-full text-fn-muted"
+                        >
+                          <IconX className="h-4 w-4" />
+                        </button>
                       </div>
 
-                      {/* Desde qué día rinde. Al activar la tasa se elige libremente; si la caja ya
+                      <div className="grid grid-cols-2 gap-2">
+                        {/* Rendimiento E.A.: vacío = la caja no rinde. */}
+                        <div className="flex min-w-0 flex-col gap-1">
+                          <label
+                            htmlFor={`ea-rate-box-${m.id}`}
+                            className="truncate px-1 text-xs text-fn-muted"
+                          >
+                            Rendimiento E.A.
+                          </label>
+                          <input
+                            id={`ea-rate-box-${m.id}`}
+                            name={`ea-rate-box-${m.id}`}
+                            type="text"
+                            inputMode="decimal"
+                            placeholder="Ej: 9,30 %"
+                            value={eaRateValue}
+                            className="fn-input h-8 w-full min-w-0"
+                            onChange={(e) => setEaRateValue(e.target.value)}
+                            onKeyDown={(e) => e.key === "Enter" && doSaveBox(m.id)}
+                            autoComplete="off"
+                          />
+                        </div>
+
+                        {/* Desde qué día rinde. Al activar la tasa se elige libremente; si la caja ya
                           rinde solo se puede mover hacia atrás (los días anteriores se acreditan
                           de una vez; los ya acreditados no cambian). La columna siempre ocupa su
                           espacio: sin tasa queda invisible (y fuera del foco) para que el alto no
                           cambie al escribir. */}
-                      <div
-                        className={cn(
-                          "flex min-w-0 flex-col gap-1",
-                          eaRateValue.trim() === "" && "invisible",
-                        )}
-                      >
-                        <label
-                          htmlFor={`from-box-${m.id}`}
-                          className="truncate px-1 text-xs text-fn-muted"
+                        <div
+                          className={cn(
+                            "flex min-w-0 flex-col gap-1",
+                            eaRateValue.trim() === "" && "invisible",
+                          )}
                         >
-                          Rinde desde
-                        </label>
-                        <input
-                          id={`from-box-${m.id}`}
-                          name={`from-box-${m.id}`}
-                          type="date"
-                          max={m.yield_from ?? localISODate()}
-                          value={fromValue}
-                          className="fn-input scheme-dark h-8 w-full min-w-0"
-                          onChange={(e) => setFromValue(e.target.value)}
-                        />
+                          <label
+                            htmlFor={`from-box-${m.id}`}
+                            className="truncate px-1 text-xs text-fn-muted"
+                          >
+                            Rinde desde
+                          </label>
+                          <input
+                            id={`from-box-${m.id}`}
+                            name={`from-box-${m.id}`}
+                            type="date"
+                            max={m.yield_from ?? localISODate()}
+                            value={fromValue}
+                            className="fn-input scheme-dark h-8 w-full min-w-0"
+                            onChange={(e) => setFromValue(e.target.value)}
+                          />
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ) : isConfirming ? (
-                  /* MODO CONFIRMACIÓN DE BORRADO */
-                  <div className="flex h-full w-full flex-col items-center justify-center gap-3 text-center">
-                    <span className="text-sm font-medium text-negative">
-                      ¿Deseas eliminar la caja "{m.name}"?
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => doDeleteBox(m.id)}
-                        className="fn-button-danger px-3.5 py-1.5"
-                      >
-                        Sí, eliminar
-                      </button>
-                      <button
-                        onClick={() => {
-                          setConfirmDeleteBox(null);
-                          // La caja se conserva: si rinde por E.A., se ofrece quitar solo ese dinero.
-                          if (m.ea_rate !== null) setConfirmResetBox(m.id);
-                        }}
-                        className="fn-button-soft px-3.5 py-1.5"
-                      >
-                        No
-                      </button>
+                  ) : isConfirming ? (
+                    /* MODO CONFIRMACIÓN DE BORRADO */
+                    <div className="flex h-full w-full flex-col items-center justify-center gap-3 text-center">
+                      <span className="text-sm font-medium text-negative">
+                        ¿Deseas eliminar la caja "{m.name}"?
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => doDeleteBox(m.id)}
+                          className="fn-button-danger px-3.5 py-1.5"
+                        >
+                          Sí, eliminar
+                        </button>
+                        <button
+                          onClick={() => {
+                            setConfirmDeleteBox(null);
+                            // La caja se conserva: si rinde por E.A., se ofrece quitar solo ese dinero.
+                            if (m.ea_rate !== null) setConfirmResetBox(m.id);
+                          }}
+                          className="fn-button-soft px-3.5 py-1.5"
+                        >
+                          No
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ) : isResetting ? (
-                  /* MODO CONFIRMACIÓN DE REINICIO DE RENDIMIENTOS */
-                  <div className="flex h-full w-full flex-col items-center justify-center gap-3 text-center">
-                    <span className="text-sm font-medium text-fn-text">
-                      ¿Eliminar también el dinero generado por el E.A. de "{m.name}"?
-                    </span>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <button
-                        onClick={() => doResetYields(m.id)}
-                        className="fn-button-danger px-3.5 py-1.5"
-                      >
-                        Sí, eliminarlo
-                      </button>
-                      <button
-                        onClick={() => setConfirmResetBox(null)}
-                        className="fn-button-soft px-3.5 py-1.5"
-                      >
-                        No
-                      </button>
+                  ) : isResetting ? (
+                    /* MODO CONFIRMACIÓN DE REINICIO DE RENDIMIENTOS */
+                    <div className="flex h-full w-full flex-col items-center justify-center gap-3 text-center">
+                      <span className="text-sm font-medium text-fn-text">
+                        ¿Eliminar también el dinero generado por el E.A. de "{m.name}"?
+                      </span>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <button
+                          onClick={() => doResetYields(m.id)}
+                          className="fn-button-danger px-3.5 py-1.5"
+                        >
+                          Sí, eliminarlo
+                        </button>
+                        <button
+                          onClick={() => setConfirmResetBox(null)}
+                          className="fn-button-soft px-3.5 py-1.5"
+                        >
+                          No
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ) : null}
+                  ) : isMoving && source ? (
+                    <TransferForm
+                      boxId={m.id}
+                      boxName={m.name}
+                      direction={direction}
+                      sourceName={source.name}
+                      sourceBalance={source.balance}
+                      amount={transferAmount}
+                      message={transferMessage}
+                      onAmountChange={changeTransferAmount}
+                      onConfirm={confirmTransfer}
+                      onCancel={cancelTransfer}
+                    />
+                  ) : null}
+                </div>
 
                 {/* MODO VISUALIZACIÓN NORMAL: tres franjas fijas (nombre y acciones, saldo,
                     rendimiento). La franja del rendimiento reserva su alto aunque la caja no
-                    rinda, para que todas las tarjetas midan igual. En los demás modos solo se
-                    oculta: si se desmontara, al volver la cifra contaría otra vez desde cero. */}
+                    rinda, para que todas las tarjetas midan igual. */}
                 <div
                   className={cn(
-                    "flex h-full w-full flex-col justify-between gap-2",
-                    (isEditing || isConfirming || isResetting) && "hidden",
+                    "flex h-full w-full flex-1 flex-col justify-between gap-1",
+                    isOverlaid && "invisible",
                   )}
                 >
                   <div className="flex items-center gap-3">
-                    <span className="min-w-0 flex-1 truncate text-sm text-fn-muted">{m.name}</span>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <button
-                        onClick={() => startEditBox(m)}
-                        aria-label="Editar"
-                        className="fn-icon-button flex size-8 items-center justify-center rounded-full text-fn-muted hover:text-fn-text"
-                        title="Editar"
-                      >
-                        <IconEdit className="h-4 w-4" />
-                      </button>
-                      <button
-                        onClick={() => setConfirmDeleteBox(m.id)}
-                        aria-label="Eliminar"
-                        className="fn-icon-button flex size-8 items-center justify-center rounded-full text-fn-muted hover:text-negative"
-                        title="Eliminar"
-                      >
-                        <IconTrash className="h-4 w-4" />
-                      </button>
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
+                      {/* La estrella marca la caja principal ("Disponible"). */}
+                      {m.is_primary && (
+                        <span role="img" aria-label="Disponible" title="Disponible">
+                          <IconStarFilled className="size-4 text-warning" aria-hidden />
+                        </span>
+                      )}
+                      <span className="truncate text-sm text-fn-muted">{m.name}</span>
                     </div>
+                    <BoxMenu
+                      boxName={m.name}
+                      isPrimary={m.is_primary}
+                      canTransfer={canTransfer(m, boxes)}
+                      disabled={savingPrimary}
+                      onTransfer={(chosen) => startTransfer(m.id, chosen)}
+                      onEdit={() => startEditBox(m)}
+                      onSetPrimary={() => markAsPrimary(m.id)}
+                      onDelete={() => setConfirmDeleteBox(m.id)}
+                    />
                   </div>
 
                   <div className="@container min-w-0">

@@ -629,3 +629,109 @@
     color-mix(in oklab, var(--mic-brand) 78%, var(--fn-card))
   );
 }
+
+/*
+ * Menú de acciones de una caja: esquinas continuas al estilo de iOS y entrada suave. Nace
+ * desde el botón que lo abre. Va sin capa para ganarle a las animaciones genéricas del menú.
+ */
+@keyframes menu-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes menu-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes menu-pop-out {
+  to {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+.fn-menu {
+  background-color: var(--fn-card);
+  border-color: var(--fn-line);
+  border-radius: 2rem;
+  box-shadow: 0 18px 40px -12px var(--fn-shadow);
+}
+
+/* Opciones pegadas entre sí: las distinguen el resaltado y una línea que no llega a los bordes. */
+.fn-menu-item {
+  border-radius: 0;
+}
+
+/* Mismo tono que los botones de ícono de Categorías y Cajas al pasar el cursor. */
+.fn-menu-item[data-highlighted] {
+  background-color: var(--fn-chip-hover);
+}
+
+.fn-menu-item + .fn-menu-item::before {
+  content: "";
+  position: absolute;
+  inset: 0 1.25rem auto;
+  height: 1px;
+  background-color: color-mix(in oklab, var(--fn-muted) 30%, transparent);
+}
+
+/* Arranca rápido y frena largo, sin pasarse del tamaño final. */
+.fn-menu[data-state="open"] {
+  animation: menu-pop-in 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Las opciones llegan en cascada, apenas detrás del recuadro. */
+.fn-menu[data-state="open"] .fn-menu-item {
+  animation: menu-item-in 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.fn-menu[data-state="open"] .fn-menu-item:nth-child(1) {
+  animation-delay: 40ms;
+}
+.fn-menu[data-state="open"] .fn-menu-item:nth-child(2) {
+  animation-delay: 70ms;
+}
+.fn-menu[data-state="open"] .fn-menu-item:nth-child(3) {
+  animation-delay: 100ms;
+}
+.fn-menu[data-state="open"] .fn-menu-item:nth-child(4) {
+  animation-delay: 130ms;
+}
+.fn-menu[data-state="open"] .fn-menu-item:nth-child(5) {
+  animation-delay: 160ms;
+}
+
+.fn-menu[data-state="closed"] {
+  animation: menu-pop-out 140ms ease-in both;
+}
+
+/* Donde el navegador lo soporta, la curva de la esquina es continua como en Apple. */
+@supports (corner-shape: squircle) {
+  .fn-menu {
+    border-radius: 3rem;
+    corner-shape: squircle;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fn-menu[data-state="open"] {
+    animation: dash-fade 120ms ease-out both;
+  }
+  .fn-menu[data-state="closed"],
+  .fn-menu[data-state="open"] .fn-menu-item {
+    animation: none;
+  }
+}

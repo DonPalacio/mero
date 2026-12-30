@@ -10,6 +10,7 @@ import { cn, fmt, formatTypedAmount } from "@/lib/utils";
 import TypeSelector from "@/components/TypeSelector";
 import { chipClass } from "@/components/selection-chip";
 import { useTransactions } from "./hooks/useTransactions";
+import TransferHistoryRow from "./components/TransferHistoryRow";
 
 export default function Transactions() {
   const {
@@ -17,7 +18,7 @@ export default function Transactions() {
     availableBoxes,
     isLoading,
     availableCategories,
-    transactions,
+    history,
     selectedType,
     setSelectedType,
     amount,
@@ -40,12 +41,6 @@ export default function Transactions() {
     handleSubmit,
     handleDelete,
   } = useTransactions();
-
-  const filteredTransactions = transactions.filter(
-    (transaction) =>
-      (!categoryFilter || transaction.category === categoryFilter) &&
-      transaction.date.startsWith(selectedMonth),
-  );
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-y-auto rounded-tl-2xl border border-fn-line bg-fn-ground p-3 text-fn-text md:p-8">
@@ -299,7 +294,11 @@ export default function Transactions() {
                     className="skeleton-pulse h-[4.5rem] shrink-0 rounded-2xl fn-chip sm:h-16"
                   />
                 ))}
-              {filteredTransactions.map((transaction) => {
+              {history.map((item) => {
+                if (item.kind === "transfer") {
+                  return <TransferHistoryRow key={item.transfer.id} transfer={item.transfer} />;
+                }
+                const { transaction } = item;
                 const isExpense = transaction.type === "expense";
                 return (
                   <div
@@ -372,7 +371,7 @@ export default function Transactions() {
               })}
 
               {/* Mensaje de vacío dinámico según los filtros */}
-              {!isLoading && filteredTransactions.length === 0 && (
+              {!isLoading && history.length === 0 && (
                 <div className="shrink-0 rounded-3xl border-2 border-dashed border-fn-line py-10 text-center text-fn-muted">
                   {categoryFilter
                     ? `No hay transacciones registradas para "${categoryFilter}" en este mes.`

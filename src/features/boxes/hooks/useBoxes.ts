@@ -271,7 +271,11 @@ export function useBoxes() {
     });
   }
 
+  // true cuando la caja ya existe en la BD (o nunca estuvo pendiente).
+  const waitForCreation = (id: string) => pendingCreations.current.get(id) ?? Promise.resolve(true);
+
   return {
+    waitForCreation,
     boxes,
     isLoading,
     newBoxValue,

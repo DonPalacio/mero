@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { monthsWithTransactionsQuery, monthTransactionsQuery, toMonthKey } from "@/lib/queries";
+import {
+  monthsWithTransactionsQuery,
+  monthTransactionsQuery,
+  monthTransfersQuery,
+  toMonthKey,
+} from "@/lib/queries";
 
 // Ventana de historial (en meses, hacia atrás desde el actual) en la que se buscan
 // los meses con movimientos para el selector. No se muestra: solo acota la búsqueda.
@@ -53,6 +58,9 @@ export function usePrefetchAdjacentMonths(
     [new Date(yearNumber, monthNumber - 2, 1), new Date(yearNumber, monthNumber, 1)]
       .map(toMonthKey)
       .filter((month) => month <= currentMonth)
-      .forEach((month) => queryClient.prefetchQuery(monthTransactionsQuery(month)));
+      .forEach((month) => {
+        void queryClient.prefetchQuery(monthTransactionsQuery(month));
+        void queryClient.prefetchQuery(monthTransfersQuery(month));
+      });
   }, [selectedMonth, currentMonth, queryClient, ready]);
 }
