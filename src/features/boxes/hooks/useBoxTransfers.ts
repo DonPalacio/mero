@@ -8,7 +8,12 @@ import {
   transferOptimistic,
 } from "@/lib/queries";
 import { formatTypedAmount, generateUuid, localISODate } from "@/lib/utils";
-import { checkTransfer, findPrimaryBox, type TransferDirection } from "../lib/box-transfers";
+import {
+  checkTransfer,
+  findPrimaryBox,
+  transferFailureMessage,
+  type TransferDirection,
+} from "../lib/box-transfers";
 import type { Box } from "../services/boxes.service";
 import { transfersService } from "../services/transfers.service";
 
@@ -86,9 +91,10 @@ export function useBoxTransfers(
 
     await revert();
     toast.error(
-      result.reason === "offline"
-        ? "No se pudo mover el dinero porque no hay conexión a internet"
-        : "No se pudo mover el dinero",
+      transferFailureMessage(
+        result.reason === "offline",
+        "code" in result ? result.code : undefined,
+      ),
     );
   }
 

@@ -6,6 +6,7 @@ import {
   canTransfer,
   checkTransfer,
   describeTransfer,
+  transferFailureMessage,
   transferIconType,
 } from "./box-transfers";
 
@@ -94,4 +95,14 @@ test("describe el movimiento y su ícono", () => {
   expect(describeTransfer("withdrawal", null)).toBe("Retiraste dinero de tu Caja eliminada");
   expect(transferIconType("deposit")).toBe("expense");
   expect(transferIconType("withdrawal")).toBe("income");
+});
+
+test("el aviso de fallo dice el motivo cuando se conoce", () => {
+  expect(transferFailureMessage(false, "INSUFFICIENT_FUNDS")).toBe(
+    "No se pudo mover el dinero porque el saldo disponible ya no alcanza para ese monto",
+  );
+  expect(transferFailureMessage(true)).toBe(
+    "No se pudo mover el dinero porque no hay conexión a internet",
+  );
+  expect(transferFailureMessage(false, "OTRO")).toBe("No se pudo mover el dinero");
 });

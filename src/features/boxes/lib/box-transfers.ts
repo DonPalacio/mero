@@ -81,3 +81,18 @@ export function describeTransfer(direction: TransferDirection, boxName: string |
 // El ícono cuenta lo que le pasa a la principal: al agregar sale dinero y al retirar entra.
 export const transferIconType = (direction: TransferDirection) =>
   direction === "deposit" ? ("expense" as const) : ("income" as const);
+
+// Un motivo por cada código que lanza transfer_between_boxes, redactado para seguir a "porque".
+const FAILURE_REASONS: Readonly<Record<string, string>> = {
+  INSUFFICIENT_FUNDS: "el saldo disponible ya no alcanza para ese monto",
+  PRIMARY_REQUIRED: "debes marcar una caja como principal primero",
+  PRIMARY_CHANGED: "la caja principal cambió, inténtalo de nuevo",
+  SAME_BOX: "debes elegir una caja distinta de la principal",
+  BOX_NOT_FOUND: "la caja ya no existe",
+  INVALID_AMOUNT: "el monto no es válido",
+};
+
+export function transferFailureMessage(offline: boolean, code?: string): string {
+  const reason = offline ? "no hay conexión a internet" : FAILURE_REASONS[code ?? ""];
+  return reason ? `No se pudo mover el dinero porque ${reason}` : "No se pudo mover el dinero";
+}

@@ -22,6 +22,8 @@ interface TransferListRow {
   to_box: { name: string } | null;
 }
 
+type TransferResult = OperationResult & { code?: string };
+
 const TRANSFER_COLUMNS =
   "id, direction, amount, date, created_at, " +
   "from_box:boxes!transfers_from_box_id_fkey(name), to_box:boxes!transfers_to_box_id_fkey(name)";
@@ -65,7 +67,7 @@ export const transfersService = {
     boxId: string;
     direction: TransferDirection;
     amount: number;
-  }): Promise<OperationResult> {
+  }): Promise<TransferResult> {
     const { error } = await supabase.rpc("transfer_between_boxes", {
       p_id: params.id,
       p_box: params.boxId,
@@ -74,7 +76,8 @@ export const transfersService = {
     });
     if (error) {
       console.error("Error moviendo dinero entre cajas:", error);
-      return { ok: false, reason: failureReason(error) };
+      // La función manda en `details` el código del rechazo.
+      return { ok: false, reason: failureReason(error), code: error.details };
     }
     return { ok: true };
   },
