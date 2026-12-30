@@ -1,12 +1,12 @@
 # Spec: Agregar y retirar dinero de las cajas
 
-Estado: **aprobada**.
+Estado: **aprobada**. Actualizada el 2026-12-30 con los ajustes de interfaz.
 
 ## 1. Historia de usuario
 
 **¿Quién la va a usar?** Todo tipo de usuarios de Mero (incluido su autor), en especial quienes no manejan conceptos contables como "retirar de una cuenta para ingresar en otra".
 
-> Como usuario sin conocimientos contables, quiero entrar a una caja y tocar "Agregar" o "Retirar" indicando solo el monto, para mover mi dinero sin tener que registrar un gasto y un ingreso.
+> Como usuario sin conocimientos contables, quiero abrir el menú de una caja y elegir "Agregar" o "Retirar" indicando solo el monto, para mover mi dinero sin tener que registrar un gasto y un ingreso.
 
 "Disponible" es la caja principal que el usuario elige. **Agregar** pasa dinero de la principal a una caja; **Retirar** lo devuelve a la principal.
 
@@ -19,11 +19,11 @@ Cada requerimiento se responde con **sí** o **no**. La función está terminada
 - [S] R2. ¿Hay como máximo una caja principal por usuario, garantizado por la base de datos?
 - [S] R3. Sin caja principal, ¿se ocultan "Agregar" y "Retirar" hasta que el usuario elija una?
 - [S] R4. ¿Cambiar la principal deja iguales todos los saldos y el historial?
-- [S] R36. ¿La caja principal se muestra con su nombre propio y la etiqueta "Disponible"?
+- [S] R36. ¿La caja principal se marca con una estrella amarilla rellena en la esquina superior izquierda de su tarjeta, seguida del nombre, con el texto accesible "Disponible"?
 
 ### Agregar y retirar
-- [S] R5. ¿Cada caja distinta de la principal muestra los botones "Agregar" y "Retirar"?
-- [S] R6. ¿Para completar la operación basta con escribir el monto y confirmar?
+- [S] R5. ¿El menú "⋯" de cada caja distinta de la principal ofrece "Agregar" y "Retirar"?
+- [S] R6. Tras elegir la acción en el menú, ¿basta con escribir el monto y confirmar, en la misma tarjeta?
 - [S] R7. ¿Antes de confirmar se muestra, como texto informativo dentro de la pantalla (sin ventana emergente que la ocupe toda), cuánto dinero hay en la caja de origen?
 - [S] R8. ¿Los textos de la pantalla usan solo palabras cotidianas ("Agregar", "Retirar", "Tienes disponible") y ningún término contable como "débito" o "crédito"?
 - [S] R9. ¿"Agregar" resta el monto de la principal y lo suma a la caja?
@@ -34,7 +34,7 @@ Cada requerimiento se responde con **sí** o **no**. La función está terminada
 - [S] R14. ¿Los dos saldos cambian juntos o no cambia ninguno?
 - [S] R15. ¿Repetir el envío de la misma operación mueve el dinero una sola vez?
 - [S] R16. ¿Los saldos cambian en pantalla sin esperar a la base de datos, con la misma actualización optimista y los mismos tiempos que las demás acciones de la app?
-- [S] R17. Si la operación falla, ¿los saldos vuelven a su valor anterior y sale "No se pudo mover el dinero"?
+- [S] R17. Si la operación falla, ¿los saldos vuelven a su valor anterior y sale, en una sola frase, "No se pudo mover el dinero porque …" con el motivo cuando se conoce?
 
 ### Historial y totales
 - [S] R18. ¿Cada movimiento queda registrado en Transacciones (no dentro de la caja) como "Agregaste dinero a tu (nombre de la caja)" o "Retiraste dinero de tu (nombre de la caja)", con el monto a la derecha?
@@ -51,6 +51,15 @@ Cada requerimiento se responde con **sí** o **no**. La función está terminada
 - [S] R35. Si la caja es la principal y tiene dinero, ¿se impide eliminarla hasta que se marque otra como principal?
 - [S] R37. Si la caja tiene saldo negativo, ¿se impide eliminarla hasta dejarla en cero?
 - [S] R38. Cuando el dinero de una caja eliminada pasa a la principal, ¿queda en Transacciones como "Retiraste dinero de tu Caja eliminada"?
+
+### Tarjeta y menú de acciones
+- [S] R39. ¿La tarjeta muestra solo la estrella (si es la principal), el nombre, el saldo, el % E.A. y el botón "⋯"?
+- [S] R40. ¿La línea del % E.A. y la ganancia diaria aparece solo en las cajas que tienen uno asignado?
+- [S] R41. ¿El menú reúne Agregar, Retirar, Editar, Marcar como principal y Eliminar, mostrando solo las que aplican a esa caja?
+- [S] R42. ¿Los íconos son: flecha verde (Agregar), flecha roja (Retirar), lápiz azul claro (Editar), estrella amarilla sin relleno (Marcar como principal) y papelera roja (Eliminar)?
+- [S] R43. ¿Las opciones van sin espacio entre ellas, separadas por una línea gris que no llega a los bordes, con el mismo resaltado que los botones de ícono de Categorías?
+- [S] R44. ¿El recuadro del menú tiene esquinas muy redondeadas, con curva continua donde el navegador lo permite?
+- [S] R45. ¿El menú se abre creciendo desde el botón, sin rebote y con las opciones en cascada, y solo se desvanece si el usuario pidió reducir el movimiento?
 
 ### Seguridad y datos
 - [S] R23. ¿Un usuario solo puede ver y mover dinero de sus propias cajas?
