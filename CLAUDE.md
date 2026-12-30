@@ -14,6 +14,7 @@ bun run dev            # Servidor de desarrollo (Vite).
 bun run build          # Build de producción (el que ejecuta Vercel).
 bun run build:dev      # Build en modo desarrollo.
 bun run preview        # Previsualiza un build de producción.
+bun test               # Pruebas de las funciones puras.
 bun run lint           # Ejecuta ESLint.
 bun run format         # Aplica Prettier a todo el repositorio.
 bunx tsc --noEmit      # Chequeo de tipos (no es script de package.json; lo ejecuta el CI).
@@ -94,7 +95,7 @@ bun run build
 
 ### Pruebas
 
-- No existe suite de pruebas. No asumirlas ni intentar ejecutarlas.
+- Las funciones puras que manejan dinero se prueban con `bun test` (archivos `*.test.ts` junto al código). No hay pruebas de interfaz ni de base de datos, y el CI todavía no ejecuta `bun test`.
 
 ## Al terminar cualquier tarea
 
@@ -111,7 +112,7 @@ bun run build
    ```
    Si algo falla, no darlo por terminado.
 
-3. **Probar a mano** el flujo afectado con `bun run dev`, porque no hay pruebas automáticas. Si el cambio toca saldos, comprobar que `boxes.balance` se actualiza tras crear, editar y borrar un movimiento.
+3. **Probar a mano** el flujo afectado con `bun run dev`, porque las pruebas automáticas no cubren la interfaz ni la base de datos. Si el cambio toca saldos, comprobar que `boxes.balance` se actualiza tras crear, editar y borrar un movimiento.
 
 4. **Revisar el diff**: sin código muerto, sin `console.log` de depuración y sin cambios fuera del alcance de la tarea. Los archivos generados (`routeTree.gen.ts`) no se tocan a mano.
 
