@@ -28,22 +28,22 @@ export default function AppShell({ children }: SidebarLayoutProps) {
     {
       label: "Transacciones",
       href: "/transactions",
-      icon: <IconCashRegister stroke={2} className="text-foreground h-5 w-5 shrink-0" />,
+      icon: <IconCashRegister stroke={2} className="h-5 w-5 shrink-0" />,
     },
     {
       label: "Categorías",
       href: "/categories",
-      icon: <IconCategory2 className="text-foreground h-5 w-5 shrink-0" />,
+      icon: <IconCategory2 className="h-5 w-5 shrink-0" />,
     },
     {
       label: "Cajas",
       href: "/boxes",
-      icon: <IconPackages className="text-foreground h-5 w-5 shrink-0" />,
+      icon: <IconPackages className="h-5 w-5 shrink-0" />,
     },
     {
       label: "Dashboard",
       href: "/dashboard",
-      icon: <IconLayoutDashboard className="text-foreground h-5 w-5 shrink-0" />,
+      icon: <IconLayoutDashboard className="h-5 w-5 shrink-0" />,
     },
   ];
 
@@ -89,7 +89,7 @@ export default function AppShell({ children }: SidebarLayoutProps) {
               link={{
                 label: "Cerrar sesión",
                 href: "#",
-                icon: <IconArrowLeft className="text-foreground h-5 w-5 shrink-0" />,
+                icon: <IconArrowLeft className="h-5 w-5 shrink-0" />,
               }}
             />
           </div>
@@ -113,18 +113,18 @@ export const Logo = () => {
   return (
     <Link
       to="/dashboard"
-      className="font-normal flex space-x-2 items-center text-sm text-foreground py-1 relative z-20"
+      className="font-normal flex space-x-2 items-center text-sm text-fn-text px-0.5 py-1 relative z-20"
     >
       {/* Imagen de la ardilla pintada de blanco con Tailwind */}
       <img
         src="/favicon-white.svg"
         alt="Mero Logo"
-        className="h-7 w-7 shrink-0 brightness-0 invert"
+        className="h-6 w-6 shrink-0 brightness-0 invert"
       />
       <motion.span
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        className="font-medium text-foreground whitespace-pre"
+        className="font-semibold text-fn-text whitespace-pre"
       >
         MERO
       </motion.span>
@@ -136,13 +136,13 @@ export const LogoIcon = () => {
   return (
     <Link
       to="/dashboard"
-      className="font-normal flex space-x-2 items-center text-sm text-foreground py-1 relative z-20"
+      className="font-normal flex space-x-2 items-center text-sm text-fn-text px-0.5 py-1 relative z-20"
     >
       {/* Imagen de la ardilla pintada de blanco con Tailwind (Modo colapsado) */}
       <img
         src="/favicon-white.svg"
         alt="Mero Logo"
-        className="h-7 w-7 shrink-0 brightness-0 invert"
+        className="h-6 w-6 shrink-0 brightness-0 invert"
       />
     </Link>
   );

@@ -1,7 +1,6 @@
-import { useId } from "react";
 import { fmt } from "@/lib/utils";
 import AnimatedNumber from "@/components/AnimatedNumber";
-import { CHART_COLORS } from "./chartColors";
+import { CHART_COLORS } from "@/lib/chart-colors";
 
 interface PieChartProps {
   expensesByCategory: Record<string, number>;
@@ -37,9 +36,6 @@ export default function PieChart({ expensesByCategory }: PieChartProps) {
   const top = entries[0];
   const topPct = top && total ? (top[1] / total) * 100 : 0;
 
-  // Ids únicos por instancia para los degradados de cada segmento.
-  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
-
   // Segmentos pegados, con extremos rectos: el primero arranca en el extremo izquierdo y el último
   // termina en el derecho.
   let cursor = Math.PI;
@@ -52,7 +48,7 @@ export default function PieChart({ expensesByCategory }: PieChartProps) {
     const color = CHART_COLORS[i % CHART_COLORS.length];
     const pct = (frac * 100).toFixed(1);
 
-    return { label, value, pct, color, d: arcPath(from, to), id: `${uid}-${i}` };
+    return { label, value, pct, color, d: arcPath(from, to) };
   });
 
   return (
@@ -77,24 +73,6 @@ export default function PieChart({ expensesByCategory }: PieChartProps) {
             role="img"
             aria-label="Gastos por categoría"
           >
-            <defs>
-              {segments.map((s) => (
-                // Degradado vertical del mismo color: pierde fuerza hacia abajo y gana volumen.
-                <linearGradient
-                  key={s.id}
-                  id={s.id}
-                  gradientUnits="userSpaceOnUse"
-                  x1={0}
-                  y1={CY - R - SW / 2}
-                  x2={0}
-                  y2={CY}
-                >
-                  <stop offset="0" stopColor={s.color} />
-                  <stop offset="1" stopColor={s.color} stopOpacity={0.6} />
-                </linearGradient>
-              ))}
-            </defs>
-
             {/* Pista base: el mismo trazo vacío cuando no hay gastos */}
             <path d={arcPath(Math.PI, 0)} fill="none" className="stroke-fn-chip" strokeWidth={SW} />
 
@@ -104,7 +82,7 @@ export default function PieChart({ expensesByCategory }: PieChartProps) {
                 className="transition-[filter] duration-200 hover:brightness-125 motion-reduce:transition-none"
               >
                 <title>{`${s.label}: ${fmt(s.value)} (${s.pct}%)`}</title>
-                <path d={s.d} fill="none" stroke={`url(#${s.id})`} strokeWidth={SW} />
+                <path d={s.d} fill="none" stroke={s.color} strokeWidth={SW} />
               </g>
             ))}
           </svg>

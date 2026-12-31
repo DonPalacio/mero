@@ -11,6 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 import TypeSelector from "@/components/TypeSelector";
 import { useCategories } from "./hooks/useCategories";
+import CategoriesSkeleton from "./components/CategoriesSkeleton";
 
 export default function Categories() {
   const {
@@ -41,13 +42,11 @@ export default function Categories() {
         className="flex h-full min-h-0 flex-1 flex-col overflow-y-auto rounded-tl-2xl border border-fn-line bg-fn-ground p-3 md:p-8"
       >
         <span className="sr-only">Cargando datos...</span>
-        <div aria-hidden className="mx-auto flex w-full max-w-4xl flex-col gap-5 lg:gap-6">
-          <div className="skeleton-pulse fn-card h-72 md:h-[8.75rem]" />
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 9 }, (_, i) => (
-              <div key={i} className="skeleton-pulse fn-card h-[4.5rem]" />
-            ))}
-          </div>
+        <div
+          aria-hidden
+          className="skeleton-pulse mx-auto flex w-full max-w-4xl flex-col gap-5 lg:gap-6"
+        >
+          <CategoriesSkeleton />
         </div>
       </div>
     );
@@ -59,7 +58,7 @@ export default function Categories() {
         {/* Encabezado y Creación */}
         <div className="dash-enter [--i:0] fn-card flex flex-col justify-between gap-5 p-5 md:flex-row md:items-center md:p-6">
           <div className="flex-1">
-            <h1 className="text-2xl font-medium tracking-tight text-fn-text">Categorías</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-fn-text">Categorías</h1>
             <p className="mt-1 text-sm text-fn-muted">
               Organiza de dónde viene tu dinero y en qué lo gastas.
             </p>
@@ -170,9 +169,7 @@ export default function Categories() {
                         <span
                           className={cn(
                             "flex size-10 shrink-0 items-center justify-center rounded-full",
-                            isIncome
-                              ? "bg-linear-to-b from-success/30 to-success/15"
-                              : "bg-linear-to-b from-negative/30 to-negative/15",
+                            isIncome ? "bg-success/20" : "bg-negative/20",
                           )}
                         >
                           {isIncome ? (

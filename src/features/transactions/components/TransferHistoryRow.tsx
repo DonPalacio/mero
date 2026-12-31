@@ -16,9 +16,7 @@ export default function TransferHistoryRow({ transfer }: { transfer: TransferRow
         <div
           className={cn(
             "flex size-10 shrink-0 items-center justify-center rounded-full",
-            isExpense
-              ? "bg-linear-to-b from-negative/30 to-negative/15"
-              : "bg-linear-to-b from-success/30 to-success/15",
+            isExpense ? "bg-negative/20" : "bg-success/20",
           )}
         >
           {isExpense ? (
@@ -39,7 +37,7 @@ export default function TransferHistoryRow({ transfer }: { transfer: TransferRow
         <span
           className={cn(
             "whitespace-nowrap font-semibold tabular-nums",
-            isExpense ? "text-fn-text" : "text-success",
+            isExpense ? "text-negative" : "text-success",
           )}
         >
           {isExpense ? "-" : "+"}

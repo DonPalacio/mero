@@ -529,13 +529,6 @@
   box-shadow: inset 0 0 0 1px var(--fn-line);
 }
 
-/* Dashboard: acento gris (#A1A1AA) en lugar del azul de marca, que comparten las demás pantallas
-   (--fn-brand). La clase se añade solo en el contenedor del Dashboard. */
-.dash-brand {
-  --fn-brand: #a1a1aa;
-  --fn-brand-soft: #3f3f46;
-}
-
 /*
  * Botón flotante del micrófono (registro por voz). Solo transform/opacity.
  * Al pulsarlo para hablar: "pop" del botón, ondas que se expanden y el ícono entra girando.

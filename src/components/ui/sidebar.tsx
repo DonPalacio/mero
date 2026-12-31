@@ -115,9 +115,9 @@ export const SidebarLink = ({ link, className, ...props }: { link: Links; classN
       onFocus={() => prefetchScreen(queryClient, link.href)}
       onTouchStart={() => prefetchScreen(queryClient, link.href)}
       className={cn(
-        "flex items-center justify-start gap-2 group/sidebar py-2",
-        isActive && "opacity-100",
-        !isActive && "opacity-80 hover:opacity-100",
+        "flex items-center justify-start gap-2 group/sidebar rounded-xl px-1 py-2.5 transition-colors",
+        isActive && "bg-[#f2f2f4] text-[#18181b]",
+        !isActive && "text-fn-text hover:bg-fn-chip",
         className,
       )}
       {...props}
@@ -129,7 +129,7 @@ export const SidebarLink = ({ link, className, ...props }: { link: Links; classN
           display: animate ? (open ? "inline-block" : "none") : "inline-block",
           opacity: animate ? (open ? 1 : 0) : 1,
         }}
-        className="text-foreground text-sm group-hover/sidebar:translate-x-1 transition duration-150 whitespace-pre inline-block !p-0 !m-0"
+        className="text-sm font-medium group-hover/sidebar:translate-x-1 transition duration-150 whitespace-pre inline-block !p-0 !m-0"
       >
         {link.label}
       </motion.span>

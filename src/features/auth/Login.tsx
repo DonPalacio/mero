@@ -20,19 +20,19 @@ export default function Login() {
     <div className="flex min-h-screen w-full items-center justify-center bg-background px-4">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-sm flex flex-col gap-6 bg-card border border-border rounded-2xl p-6 md:p-8 shadow-sm"
+        className="dash-enter [--i:0] fn-card flex w-full max-w-sm flex-col gap-6 p-6 text-fn-text md:p-8"
       >
         {/* Logo / Título */}
         <div className="flex flex-col items-center mb-2">
           <img
             src="/favicon-white.svg"
             alt="Mero Logo"
-            className="h-8 w-8 mb-4 shrink-0 brightness-0 invert"
+            className="mb-4 size-9 shrink-0 brightness-0 invert"
           />
-          <h2 className="text-2xl font-bold text-foreground">
+          <h1 className="text-2xl font-semibold tracking-tight text-fn-text">
             {mode === "login" ? "Iniciar sesión" : "Crear cuenta"}
-          </h2>
-          <p className="text-sm text-muted-foreground mt-1 text-center">
+          </h1>
+          <p className="mt-1 text-center text-sm text-fn-muted">
             {mode === "login" ? "Bienvenido a Mero" : "Comienza a controlar tus finanzas"}
           </p>
         </div>
@@ -40,11 +40,11 @@ export default function Login() {
         {/* Campos de entrada */}
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="email" className="text-sm font-medium text-foreground">
+            <label htmlFor="email" className="px-1 text-xs text-fn-muted">
               Email
             </label>
             <div className="relative">
-              <IconMail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <IconMail className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-fn-muted" />
               <input
                 id="email"
                 type="email"
@@ -53,17 +53,17 @@ export default function Login() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 placeholder="tu@correo.com"
-                className="flex h-10 w-full rounded-md border border-input bg-transparent pl-10 pr-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-foreground transition-colors"
+                className="fn-input h-11 w-full pl-11"
               />
             </div>
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="password" className="text-sm font-medium text-foreground">
+            <label htmlFor="password" className="px-1 text-xs text-fn-muted">
               Contraseña
             </label>
             <div className="relative">
-              <IconLock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <IconLock className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-fn-muted" />
               <input
                 id="password"
                 type="password"
@@ -73,7 +73,7 @@ export default function Login() {
                 required
                 minLength={6}
                 placeholder="••••••••"
-                className="flex h-10 w-full rounded-md border border-input bg-transparent pl-10 pr-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-foreground transition-colors"
+                className="fn-input h-11 w-full pl-11"
               />
             </div>
           </div>
@@ -83,10 +83,10 @@ export default function Login() {
         {msg && (
           <div
             className={cn(
-              "text-sm font-medium p-3 rounded-md text-center",
+              "rounded-2xl p-3 text-center text-sm font-medium",
               mode === "signup" && !msg.toLowerCase().includes("error")
-                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                : "bg-destructive/10 text-destructive",
+                ? "bg-success/20 text-success"
+                : "bg-negative/20 text-negative",
             )}
           >
             {msg}
@@ -98,7 +98,7 @@ export default function Login() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full flex h-10 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="fn-button h-11 w-full disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading ? "Un momento..." : mode === "login" ? "Entrar" : "Registrarme"}
           </button>
@@ -109,7 +109,7 @@ export default function Login() {
               setMode(mode === "login" ? "signup" : "login");
               setMsg("");
             }}
-            className="w-full text-sm font-medium text-muted-foreground hover:text-foreground transition-colors py-2"
+            className="w-full py-2 text-sm font-medium text-fn-muted transition-colors hover:text-fn-text"
           >
             {mode === "login"
               ? "¿No tienes cuenta? Crea una aquí"

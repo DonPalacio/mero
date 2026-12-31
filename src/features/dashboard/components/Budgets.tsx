@@ -44,7 +44,7 @@ export default function Budgets({ categories, expensesByCategory, onBudgetChange
     <div className="fn-card flex h-full min-h-0 flex-col gap-4 p-5 sm:p-6">
       <h2 className="text-[0.9375rem] font-semibold tracking-tight text-fn-text">Presupuestos</h2>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-x-8 gap-y-5 overflow-y-auto pr-1 pt-2 lg:grid-cols-2">
+      <div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-3 overflow-y-auto pr-1 pt-2 lg:grid-cols-2">
         {expenseCategories.length === 0 && (
           <p className="text-sm text-fn-muted">Sin categorías de gasto</p>
         )}
@@ -54,7 +54,10 @@ export default function Budgets({ categories, expensesByCategory, onBudgetChange
           const exceeded = c.budget > 0 && spent > c.budget;
           const nearLimit = !exceeded && pct >= 80;
 
-          let colorClass = "bg-fn-brand";
+          // Sin azules ni rosas parecidos al rojo de "superado".
+          let colorClass = ["bg-[#377cc8]", "bg-[#469b88]", "bg-[#9d8fd8]", "bg-[#e8e8ec]"][
+            index % 4
+          ];
           if (exceeded) {
             colorClass = "bg-negative"; // Se pasó del presupuesto
           } else if (nearLimit) {
@@ -62,7 +65,7 @@ export default function Budgets({ categories, expensesByCategory, onBudgetChange
           }
 
           return (
-            <div key={c.id} className="flex flex-col gap-2.5">
+            <div key={c.id} className="flex flex-col gap-2.5 rounded-xl border border-fn-line p-3">
               <div className="flex items-center justify-between gap-3 text-sm">
                 <span className="flex min-w-0 items-center gap-1.5 font-medium text-fn-text">
                   <span className="truncate">{c.name}</span>
@@ -89,7 +92,7 @@ export default function Budgets({ categories, expensesByCategory, onBudgetChange
                 </span>
               </div>
 
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-fn-chip">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-fn-chip">
                 <div
                   className={cn(
                     "fill-reveal h-full rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none",

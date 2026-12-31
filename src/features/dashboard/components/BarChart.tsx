@@ -1,6 +1,6 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { fmt } from "@/lib/utils";
-import { ACCENT_COLOR } from "./chartColors";
+import { ACCENT_COLOR } from "@/lib/chart-colors";
 
 interface BarChartProps {
   labels: string[];
@@ -32,10 +32,6 @@ export default function BarChart({ labels, values }: BarChartProps) {
   const [hovered, setHovered] = useState<number | null>(null);
   const [tapped, setTapped] = useState<number | null>(null);
   const active = hovered ?? tapped ?? lastIndex;
-  // Ids únicos por instancia para que los patrones no choquen si el gráfico se monta dos veces.
-  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const fillId = `${uid}-bar`;
-  const hatchId = `${uid}-hatch`;
 
   const ticks = [0, 0.5, 1].map((t) => ({ y: h - padB - t * trackH, label: compact(max * t) }));
 
@@ -51,32 +47,6 @@ export default function BarChart({ labels, values }: BarChartProps) {
           role="img"
           aria-label="Gastos de los últimos 6 meses"
         >
-          <defs>
-            {/* Degradado vertical: la barra activa pierde fuerza hacia la base sin añadir otro tono. */}
-            <linearGradient id={fillId} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor={ACCENT_COLOR} />
-              <stop offset="1" stopColor={ACCENT_COLOR} stopOpacity={0.55} />
-            </linearGradient>
-            {/* Rayado diagonal de las barras inactivas */}
-            <pattern
-              id={hatchId}
-              width={5}
-              height={5}
-              patternUnits="userSpaceOnUse"
-              patternTransform="rotate(45)"
-            >
-              <line
-                x1={0}
-                y1={0}
-                x2={0}
-                y2={5}
-                className="stroke-fn-muted"
-                strokeWidth={1.5}
-                opacity={0.45}
-              />
-            </pattern>
-          </defs>
-
           {/* Eje vertical: solo cifras, sin líneas */}
           {ticks.map((tick) => (
             <text
@@ -129,9 +99,10 @@ export default function BarChart({ labels, values }: BarChartProps) {
                   y={y}
                   width={barWidth}
                   height={bh}
-                  rx={barWidth / 2}
+                  rx={6}
                   className="bar-rise transition-[y,height] duration-300 ease-out motion-reduce:transition-none"
-                  fill={isActive ? `url(#${fillId})` : `url(#${hatchId})`}
+                  fill={ACCENT_COLOR}
+                  fillOpacity={isActive ? 1 : 0.25}
                   style={{ "--i": i } as React.CSSProperties}
                 />
 

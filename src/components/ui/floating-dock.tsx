@@ -1,5 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
@@ -17,6 +18,7 @@ export interface DockItem {
 export function FloatingDock({ items }: { items: DockItem[] }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const queryClient = useQueryClient();
+  const reduceMotion = useReducedMotion();
 
   return (
     <>
@@ -26,29 +28,45 @@ export function FloatingDock({ items }: { items: DockItem[] }) {
         aria-hidden
         className="md:hidden pointer-events-none fixed inset-x-0 bottom-0 z-40 h-[calc(7rem+env(safe-area-inset-bottom))] bg-background/10 backdrop-blur-sm [mask-image:linear-gradient(to_top,black_30%,transparent)]"
       />
-      <nav
+      {/* layoutRoot: al ser fijo, el recorrido de la píldora se mide respecto al propio dock. */}
+      <motion.nav
+        layoutRoot
         aria-label="Navegación principal"
         className="md:hidden fixed inset-x-0 bottom-3 z-50 mx-auto w-fit max-w-[calc(100vw-1rem)] pb-[env(safe-area-inset-bottom)]"
       >
-        <ul className="flex items-start gap-1 rounded-3xl border border-white/10 bg-[color-mix(in_oklab,color-mix(in_oklab,var(--card),var(--background))_75%,transparent)] px-2 py-2 shadow-lg">
+        <ul className="flex items-start gap-1 rounded-3xl border border-fn-line bg-sidebar p-1.5 shadow-lg">
           {items.map((item) => {
             const isActive = item.href !== undefined && pathname === item.href;
             const content = (
               <>
-                <span
-                  className={cn(
-                    "flex h-9 w-9 items-center justify-center rounded-full",
-                    isActive ? "bg-white text-black" : "text-white",
-                  )}
-                >
+                {/* Una sola píldora compartida: al cambiar de vista se desliza hasta el ítem tocado. */}
+                {isActive && (
+                  <motion.span
+                    aria-hidden
+                    layoutId="dock-pill"
+                    className="absolute inset-0 bg-[#f2f2f4]"
+                    // El radio va en style para que no se deforme mientras la píldora cambia de ancho.
+                    style={{ borderRadius: 16 }}
+                    transition={
+                      reduceMotion
+                        ? { duration: 0 }
+                        : { type: "spring", duration: 0.45, bounce: 0.2 }
+                    }
+                  />
+                )}
+                <span className="relative z-10 flex h-7 items-center justify-center">
                   {item.icon}
                 </span>
-                <span className="whitespace-nowrap text-[10px] leading-none text-white">
+                <span className="relative z-10 whitespace-nowrap text-[10px] font-medium leading-none">
                   {item.label}
                 </span>
               </>
             );
-            const itemClass = "flex min-w-14 flex-col items-center gap-1 px-1";
+            // Como en el menú de escritorio: la sección activa va sobre claro (la píldora).
+            const itemClass = cn(
+              "relative flex min-w-14 flex-col items-center gap-0.5 px-1.5 py-2 transition-[transform,color] duration-200 active:scale-95 motion-reduce:transition-none",
+              isActive ? "text-[#18181b]" : "text-white",
+            );
 
             return (
               <li key={item.label}>
@@ -77,7 +95,7 @@ export function FloatingDock({ items }: { items: DockItem[] }) {
             );
           })}
         </ul>
-      </nav>
+      </motion.nav>
     </>
   );
 }

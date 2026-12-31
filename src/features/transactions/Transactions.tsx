@@ -11,6 +11,7 @@ import TypeSelector from "@/components/TypeSelector";
 import { chipClass } from "@/components/selection-chip";
 import { useTransactions } from "./hooks/useTransactions";
 import TransferHistoryRow from "./components/TransferHistoryRow";
+import HistorySkeleton from "./components/HistorySkeleton";
 
 export default function Transactions() {
   const {
@@ -47,7 +48,7 @@ export default function Transactions() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 lg:gap-6">
         <div className="dash-enter [--i:0]">
           <div>
-            <h1 className="text-2xl font-medium tracking-tight text-fn-text">Transacciones</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-fn-text">Transacciones</h1>
             <p className="mt-1 text-sm text-fn-muted">
               Registra tus nuevos movimientos y revisa tu historial.
             </p>
@@ -285,15 +286,7 @@ export default function Transactions() {
               ref={listRef}
               className="flex flex-col gap-1 overflow-y-auto pb-4 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
             >
-              {/* Esqueleto de carga: filas hundidas con la misma altura que las reales. */}
-              {isLoading &&
-                Array.from({ length: 7 }, (_, i) => (
-                  <div
-                    key={`sk-${i}`}
-                    aria-hidden
-                    className="skeleton-pulse h-[4.5rem] shrink-0 rounded-2xl fn-chip sm:h-16"
-                  />
-                ))}
+              {isLoading && <HistorySkeleton />}
               {history.map((item) => {
                 if (item.kind === "transfer") {
                   return <TransferHistoryRow key={item.transfer.id} transfer={item.transfer} />;
@@ -311,9 +304,7 @@ export default function Transactions() {
                       <div
                         className={cn(
                           "flex size-10 shrink-0 items-center justify-center rounded-full",
-                          isExpense
-                            ? "bg-linear-to-b from-negative/30 to-negative/15"
-                            : "bg-linear-to-b from-success/30 to-success/15",
+                          isExpense ? "bg-negative/20" : "bg-success/20",
                         )}
                       >
                         {isExpense ? (
@@ -351,7 +342,7 @@ export default function Transactions() {
                       <span
                         className={cn(
                           "whitespace-nowrap font-semibold tabular-nums",
-                          isExpense ? "text-fn-text" : "text-success",
+                          isExpense ? "text-negative" : "text-success",
                         )}
                       >
                         {isExpense ? "-" : "+"}

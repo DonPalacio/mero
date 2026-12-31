@@ -5,20 +5,16 @@ import MonthSelector from "./components/MonthSelector";
 import SummaryStat from "./components/SummaryStat";
 import TotalBalance from "./components/TotalBalance";
 import BoxBalances from "./components/BoxBalances";
+import DashboardSkeleton from "./components/DashboardSkeleton";
+import {
+  GRID,
+  MOBILE_EXPENSES,
+  MOBILE_INCOME,
+  MOBILE_REMAINING,
+  SAME_SIZE,
+  STATS,
+} from "./components/layout";
 import { useDashboard } from "./hooks/useDashboard";
-
-// Rejilla del rediseño: el mes y tres cifras arriba, cuatro tarjetas en medio y dos abajo.
-const GRID =
-  "grid grid-cols-1 gap-4 lg:gap-5 lg:grid-cols-[1.5fr_0.65fr_1.35fr_1.2fr] lg:auto-rows-min";
-// El PieChart y el BarChart comparten ancho (primera columna) y alto en escritorio; los
-// presupuestos, al lado del BarChart, usan ese mismo alto.
-const SAME_SIZE = "lg:h-[26rem]";
-// Móvil: "Queda" centrada y grande arriba; debajo, Ingresos y Gastos en dos columnas separadas por
-// líneas finas. Sin tarjetas: las líneas son lo único que las ordena.
-const MOBILE_REMAINING =
-  "max-sm:order-first max-sm:col-span-2 max-sm:border-b max-sm:border-fn-line max-sm:pb-5 max-sm:pt-3";
-const MOBILE_INCOME = "max-sm:pr-2 max-sm:pt-1";
-const MOBILE_EXPENSES = "max-sm:border-l max-sm:border-fn-line max-sm:pl-2 max-sm:pt-1";
 
 export default function Dashboard() {
   const {
@@ -42,21 +38,14 @@ export default function Dashboard() {
     return (
       // Esqueleto con la misma rejilla que la pantalla real: al cargar los datos no hay salto de
       // layout ni de color. El texto queda para lectores de pantalla.
-      <div className="dash-brand flex flex-1 min-h-0 max-md:pb-0!">
+      <div className="flex flex-1 min-h-0 max-md:pb-0!">
         <div
           role="status"
           className="p-3 max-md:pb-24 md:p-8 rounded-tl-2xl border border-fn-line bg-fn-ground flex flex-col gap-4 flex-1 w-full h-full overflow-y-auto min-h-0"
         >
           <span className="sr-only">Cargando datos...</span>
-          <div aria-hidden className={GRID}>
-            <div className="skeleton-pulse fn-card h-24 lg:col-start-2" />
-            <div className="skeleton-pulse fn-card h-24" />
-            <div className="skeleton-pulse fn-card h-24" />
-            <div className={`skeleton-pulse fn-card min-h-56 ${SAME_SIZE}`} />
-            <div className="skeleton-pulse fn-card min-h-56" />
-            <div className="skeleton-pulse fn-card min-h-56 lg:col-span-2" />
-            <div className={`skeleton-pulse fn-card min-h-56 ${SAME_SIZE}`} />
-            <div className={`skeleton-pulse fn-card min-h-72 lg:col-span-3 ${SAME_SIZE}`} />
+          <div aria-hidden className="skeleton-pulse">
+            <DashboardSkeleton />
           </div>
         </div>
       </div>
@@ -65,7 +54,7 @@ export default function Dashboard() {
 
   // El espacio para el dock móvil lo reserva el scroll interno (`max-md:pb-24`), no este contenedor.
   return (
-    <div className="dash-brand flex flex-1 min-h-0 max-md:pb-0!">
+    <div className="flex flex-1 min-h-0 max-md:pb-0!">
       <div className="p-3 max-md:pb-24 md:p-8 rounded-tl-2xl border border-fn-line bg-fn-ground text-fn-text flex flex-col gap-4 flex-1 w-full h-full overflow-y-auto min-h-0">
         <div className={GRID}>
           <div className="dash-enter [--i:0] lg:self-end">
@@ -76,7 +65,7 @@ export default function Dashboard() {
             />
           </div>
 
-          <div className="dash-enter [--i:1] grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:col-span-3 lg:grid-cols-3 lg:gap-5 lg:self-end">
+          <div className={`dash-enter [--i:1] ${STATS}`}>
             <SummaryStat
               label="Ingresos del mes"
               value={totalIncome}

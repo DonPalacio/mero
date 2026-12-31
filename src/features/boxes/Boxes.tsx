@@ -1,10 +1,19 @@
 import React from "react";
-import { IconCheck, IconX, IconPlus, IconStarFilled, IconTrendingUp } from "@tabler/icons-react";
+import {
+  IconCheck,
+  IconX,
+  IconPlus,
+  IconPackages,
+  IconStarFilled,
+  IconTrendingUp,
+} from "@tabler/icons-react";
 import { useBoxes } from "./hooks/useBoxes";
+import BoxesSkeleton from "./components/BoxesSkeleton";
 import { useBoxTransfers } from "./hooks/useBoxTransfers";
 import TransferForm from "./components/TransferForm";
 import BoxMenu from "./components/BoxMenu";
 import { canTransfer } from "./lib/box-transfers";
+import { CHART_COLORS } from "@/lib/chart-colors";
 import BankRatesHelp from "./components/BankRatesHelp";
 import AnimatedNumber from "@/components/AnimatedNumber";
 import { cn, localISODate } from "@/lib/utils";
@@ -59,13 +68,11 @@ export default function Boxes() {
         className="flex h-full flex-1 flex-col overflow-y-auto rounded-tl-2xl border border-fn-line bg-fn-ground p-3 md:p-8"
       >
         <span className="sr-only">Cargando datos...</span>
-        <div aria-hidden className="mx-auto flex w-full max-w-4xl flex-col gap-5 lg:gap-6">
-          <div className="skeleton-pulse fn-card h-72 md:h-[7.5rem]" />
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 6 }, (_, i) => (
-              <div key={i} className="skeleton-pulse fn-card h-34" />
-            ))}
-          </div>
+        <div
+          aria-hidden
+          className="skeleton-pulse mx-auto flex w-full max-w-4xl flex-col gap-5 lg:gap-6"
+        >
+          <BoxesSkeleton />
         </div>
       </div>
     );
@@ -77,7 +84,7 @@ export default function Boxes() {
         {/* Encabezado y Creación */}
         <div className="dash-enter [--i:0] fn-card flex flex-col justify-between gap-5 p-5 md:flex-row md:items-center md:p-6">
           <div>
-            <h1 className="text-2xl font-medium tracking-tight text-fn-text">Cajas</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-fn-text">Cajas</h1>
             <p className="mt-1 text-sm text-fn-muted">
               Administra las cuentas, tarjetas o lugares donde guardas tu dinero. Si le asignas un %
               E.A. a una caja, el dinero que genere se suma automáticamente cada día.
@@ -89,13 +96,14 @@ export default function Boxes() {
             )}
           </div>
 
-          {/* Etiqueta pequeña sobre cada campo, como en las cifras del Dashboard. En celular todo va
-              en una columna (nombre, E.A., botón + y ayuda). Desde sm: 2 columnas, con los botones a
-              la derecha de su campo (la ayuda queda justo debajo del +). */}
-          <div className="grid grid-cols-1 gap-x-2 gap-y-1.5 sm:grid-cols-[auto_auto] sm:items-center">
+          {/* Etiqueta pequeña sobre cada campo, como en las cifras del Dashboard. En celular los campos
+              van en una columna y los botones (+ y ayuda) comparten la última fila. Desde sm: 2
+              columnas, con los botones a la derecha de su campo (la ayuda queda justo debajo del
+              +). */}
+          <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 sm:grid-cols-[auto_auto] sm:items-center">
             <label
               htmlFor="new-box-input"
-              className="px-1 text-xs text-fn-muted sm:col-start-1 sm:row-start-1"
+              className="col-span-2 px-1 text-xs text-fn-muted sm:col-span-1 sm:col-start-1 sm:row-start-1"
             >
               Nombre
             </label>
@@ -104,7 +112,7 @@ export default function Boxes() {
               name="new-box-input"
               type="text"
               placeholder="Nueva caja"
-              className="fn-input h-10 w-full sm:col-start-1 sm:row-start-2 sm:w-64"
+              className="fn-input col-span-2 h-10 w-full sm:col-span-1 sm:col-start-1 sm:row-start-2 sm:w-64"
               value={newBoxValue}
               onChange={(e) => setNewBoxValue(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleAddBox()}
@@ -113,7 +121,7 @@ export default function Boxes() {
             {/* Rendimiento E.A. de la caja nueva: opcional, vacío = no rinde */}
             <label
               htmlFor="new-box-ea-rate-input"
-              className="mt-1.5 px-1 text-xs text-fn-muted sm:col-start-1 sm:row-start-3"
+              className="col-span-2 mt-1.5 px-1 text-xs text-fn-muted sm:col-span-1 sm:col-start-1 sm:row-start-3"
             >
               Rendimiento E.A. (%), opcional
             </label>
@@ -123,7 +131,7 @@ export default function Boxes() {
               type="text"
               inputMode="decimal"
               placeholder="Ej: 9,30"
-              className="fn-input h-10 w-full sm:col-start-1 sm:row-start-4 sm:w-64"
+              className="fn-input col-span-2 h-10 w-full sm:col-span-1 sm:col-start-1 sm:row-start-4 sm:w-64"
               value={newEaRateValue}
               onChange={(e) => setNewEaRateValue(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleAddBox()}
@@ -136,7 +144,7 @@ export default function Boxes() {
             >
               <IconPlus className="h-5 w-5" />
             </button>
-            <BankRatesHelp className="w-full sm:col-start-2 sm:row-start-4 sm:size-10 sm:px-0" />
+            <BankRatesHelp className="mt-1.5 w-full whitespace-nowrap px-2 sm:col-start-2 sm:row-start-4 sm:mt-0 sm:size-10 sm:px-0" />
           </div>
         </div>
 
@@ -150,6 +158,8 @@ export default function Boxes() {
             const isMoving = direction !== null && primaryBox !== undefined;
             const source = direction === "deposit" ? primaryBox : m;
             const isOverlaid = isEditing || isConfirming || isResetting || isMoving;
+            // Mismo color que la caja en "Saldo por medio" del Dashboard (van en el mismo orden).
+            const color = CHART_COLORS[index % CHART_COLORS.length];
 
             return (
               <div
@@ -328,6 +338,15 @@ export default function Boxes() {
                   )}
                 >
                   <div className="flex items-center gap-3">
+                    <span
+                      className="flex size-9 shrink-0 items-center justify-center rounded-full"
+                      style={{
+                        background: `color-mix(in oklab, ${color} 22%, transparent)`,
+                        color,
+                      }}
+                    >
+                      <IconPackages className="size-4" aria-hidden />
+                    </span>
                     <div className="flex min-w-0 flex-1 items-center gap-2">
                       {/* La estrella marca la caja principal ("Disponible"). */}
                       {m.is_primary && (
